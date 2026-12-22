@@ -26,26 +26,25 @@ renvoie vers la boutique pour le règlement sécurisé.
 
 Sur la page d'accueil, la seule chose qui distingue Françoise d'une visiteuse est un lien discret
 en bas de page, « 🔒 Espace de Françoise » : il mène à [modifier.html](modifier.html), protégé par
-un code d'accès (un seul, propre à ce site), demandé tant qu'il n'a pas déjà été saisi sur
-l'appareil. C'est la seule porte d'entrée sur la page commune — le reste (modifier le site,
-installer l'application) vit entièrement sur cette page-là, jamais sur celle que voient les
-clientes.
+un mot de passe. C'est la seule porte d'entrée sur la page commune — le reste (modifier le site,
+voir les commandes, installer l'application) vit entièrement derrière elle, jamais sur la page que
+voient les clientes.
 
-Une fois le code entré, il reste mémorisé sur cet appareil (dans le navigateur) et l'accès à
-`modifier.html` reste ouvert. Le bouton « Se déconnecter », en haut de cette page, l'efface — utile
-sur un ordinateur partagé.
+**Un seul mot de passe** ouvre « Modifier » et « Commandes » : `COMMANDES_MOT_DE_PASSE`, réglé dans
+Vercel (voir « Retrouver les commandes » plus bas). Il est vérifié par le serveur, qui ouvre une
+session de sept jours. Passé ce délai, la page le redemande sans perdre le travail en cours. Le
+lien « Se déconnecter », en haut de la page, ferme la session des deux espaces — utile sur un
+ordinateur partagé.
 
-La saisie ignore les majuscules et les espaces avant/après : une majuscule oubliée ou un espace
-collé par erreur (au clavier du téléphone, notamment) ne bloque pas la connexion.
+Pour changer le mot de passe : modifier la variable dans Vercel, puis redéployer. Les sessions
+ouvertes avec l'ancien se ferment toutes seules.
 
-Le site étant statique (sans serveur), ce n'est pas une vraie sécurité : c'est seulement une façon
-de garder ces fonctions hors de vue du grand public. Le code lui-même n'est écrit nulle part dans
-le dépôt, seulement son empreinte, dans `assets/js/admin.js` — la marche à suivre pour le changer
-s'y trouve en commentaire.
+La page s'ouvre aussi sans réseau, sur un appareil déjà connecté une fois : elle n'affiche que des
+textes déjà publics. Seul l'envoi exige une session, et c'est le serveur qui la vérifie.
 
 ## Application pour téléphone
 
-Le site est **installable**, mais uniquement depuis la page « Modifier » (une fois le code d'accès
+Le site est **installable**, mais uniquement depuis la page « Modifier » (une fois le mot de passe
 saisi) : sur Android, le navigateur propose lui-même l'installation (le bouton
 « 📱 Installer l'application » apparaît en haut de la page) ; sur iPhone et iPad, le même bouton
 explique les deux gestes à faire (Partager → « Sur l'écran d'accueil »).
@@ -83,7 +82,7 @@ de fichier) est plus rare, et une photo momentanément périmée est sans consé
 ### La façon simple : la page « Modifier »
 
 Ouvrir **[modifier.html](modifier.html)** (lien « 🔒 Espace de Françoise » en bas de la page
-d'accueil, puis le code d'accès — voir « Accès réservé à Françoise » plus haut). C'est un
+d'accueil, puis le mot de passe — voir « Accès réservé à Françoise » plus haut). C'est un
 formulaire : on
 change les textes et les prix dans de grandes cases, on ajoute ou on supprime un produit avec un
 bouton.
@@ -132,17 +131,27 @@ lieu, ou la suppression de tous les marchés, fait disparaître la section enti�
 
 #### Régler la publication en un clic (une seule fois)
 
-La publication directe a besoin d'un jeton GitHub, à créer une fois puis à coller dans la page
-(bouton « Publier en un clic (à régler une fois) ») :
+Quand Françoise clique sur « Publier maintenant », la page envoie ses modifications au serveur du
+site (`api/publier.js`), qui les écrit dans ce dépôt. Il lui faut un jeton GitHub, réglé une fois
+dans Vercel — jamais dans un navigateur :
 
-1. <https://github.com/settings/personal-access-tokens/new>
-2. Repository access → **Only select repositories** → `Teambull31/fran-oise`
-3. Permissions → Repository permissions → **Contents : Read and write**
+1. Créer le jeton sur <https://github.com/settings/personal-access-tokens/new> :
+   - Repository access → **Only select repositories** → `Teambull31/fran-oise` ;
+   - Permissions → Repository permissions → **Contents : Read and write**, et rien d'autre.
+2. Vercel → projet **fran-oise** → Settings → Environment Variables → ajouter `GITHUB_JETON` avec
+   ce jeton, cochée « Sensitive », pour **Production** (et **Preview** pour essayer une branche).
+3. Redéployer.
 
-Le jeton reste dans le navigateur de la personne (`localStorage`) et n'est envoyé qu'à l'API
-GitHub. Il donne le droit d'écrire dans ce dépôt : il ne doit pas être partagé, et le bouton
-« Oublier ce code » l'efface. Tant qu'aucun jeton n'est réglé, la page propose la méthode manuelle
-(copier / coller sur GitHub), qui reste disponible en repli.
+Ce jeton a une date d'expiration, choisie à sa création. Ce jour-là, la page prévient Françoise que
+la clé du site ne fonctionne plus : en créer un autre et remplacer la valeur dans Vercel suffit.
+
+Même avec une session valide, `api/publier.js` n'accepte que `contenu.txt` et des photos `.jpg` dans
+`assets/img/` : le code du site ne peut pas être modifié par ce chemin. Textes et photos partent
+dans un seul commit, donc une seule mise en ligne. Une préversion Vercel écrit sur sa propre
+branche, jamais sur `main` : on peut essayer sans toucher au vrai site.
+
+Tant que `GITHUB_JETON` n'est pas réglé, la page propose la méthode manuelle (copier / coller sur
+GitHub), qui reste disponible en repli.
 
 Aucun code n'est visible, et le travail en cours est gardé automatiquement sur l'ordinateur tant
 qu'il n'est pas enregistré.
@@ -268,17 +277,15 @@ moment de payer, à ne pas préparer.
 1. **Créer la base de données** : sur le tableau de bord Vercel du projet → **Storage** →
    **Neon** (Postgres, gratuit). Vercel relie automatiquement la variable `DATABASE_URL` au
    projet — rien à copier-coller.
-2. **Choisir un mot de passe** pour l'espace « Commandes » — différent du code d'accès de
-   « Modifier ». Vercel → Project Settings → Environment Variables :
+2. **Choisir un mot de passe** pour l'espace de Françoise (« Commandes » et « Modifier »), long et
+   qui ne sert nulle part ailleurs. Vercel → Project Settings → Environment Variables :
    - `COMMANDES_MOT_DE_PASSE` — le mot de passe choisi.
    - `CRON_SECRET` — n'importe quelle suite de caractères (sert uniquement à vérifier que la
      purge mensuelle ci-dessous vient bien de Vercel, jamais d'ailleurs).
 3. Redéployer (un simple push suffit).
 
-Contrairement au code d'accès de `modifier.html` (une simple gêne côté navigateur, voir
-`assets/js/admin.js`), ce mot de passe est vérifié côté serveur et ne quitte jamais celui-ci —
-une vraie protection, nécessaire puisque ces données incluent noms, e-mails, téléphones et
-adresses de clientes.
+Ce mot de passe est vérifié côté serveur et ne quitte jamais celui-ci — une vraie protection,
+nécessaire puisque ces données incluent noms, e-mails, téléphones et adresses de clientes.
 
 ### Ce qui est gardé, et combien de temps
 
@@ -373,6 +380,7 @@ api/checkout.js          fonction Vercel : crée le paiement chez SumUp (clé se
 api/_catalogue.js        recalcule le prix côté serveur à partir de contenu.txt
 api/_base-donnees.js     lecture/écriture des commandes (Neon Postgres)
 api/_session.js          vérifie le mot de passe et signe le cookie de session
+api/publier.js           écrit contenu.txt et les photos dans le dépôt (clé secrète, session requise)
 api/commandes.js         liste des commandes (réservé, session valide requise)
 api/commandes-connexion.js    vérifie le mot de passe, pose le cookie de session
 api/commandes-deconnexion.js  efface le cookie de session
@@ -381,7 +389,7 @@ assets/css/styles.css    design (couleurs, composants, responsive)
 assets/js/contenu-format.js  format du fichier contenu.txt (lecture / écriture)
 assets/js/contenu.js     chargement du contenu et mode aperçu
 assets/js/content.js     contenu de secours
-assets/js/admin.js       code d'accès réservé à Françoise
+assets/js/connexion.js   connexion à l'espace de Françoise
 assets/js/app.js         rendu, filtres, panier, formulaire
 assets/js/legal.js       remplit mentions-legales.html et cgv.html depuis contenu.txt
 assets/js/analytics.js   bannière de consentement, puis Google Analytics si accepté
@@ -397,9 +405,9 @@ besoin d'un vrai serveur, sous la forme d'une fonction Vercel.
 **GitHub Pages** — le dépôt est configuré en « Deploy from a branch » sur `main`. Tout ce qui est
 fusionné dans `main` est publié sur
 <https://teambull31.github.io/fran-oise/> (le fichier `.nojekyll` évite tout traitement Jekyll).
-Le site y fonctionne normalement, à l'exception du bouton « Payer par carte » (GitHub Pages ne
-sait exécuter que des fichiers statiques) : le récapitulatif du panier retombe alors sur les
-autres façons de commander.
+Le site y fonctionne normalement, à l'exception de ce qui demande un serveur (GitHub Pages ne sait
+exécuter que des fichiers statiques) : le récapitulatif du panier retombe sur les autres façons de
+commander, et la page « Modifier » renvoie vers <https://couture-fil.fr/modifier>.
 
 **Vercel** — importer le dépôt depuis <https://vercel.com/new> : framework « Other », aucune
 commande de build, répertoire racine `./`. Le fichier `vercel.json` fournit déjà les en-têtes de

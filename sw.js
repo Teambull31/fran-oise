@@ -12,7 +12,7 @@
    ========================================================= */
 
 // À changer à chaque mise en ligne d'une nouvelle version du site.
-var VERSION = 'couture-fil-v30';
+var VERSION = 'couture-fil-v31';
 
 // Adresses sans « .html » : vercel.json active cleanUrls, donc
 // « ./cgv.html » répond par une redirection (308). cache.add() la suit
@@ -29,7 +29,7 @@ var ESSENTIELS = [
   './contenu.txt',
   './manifest.webmanifest',
   './assets/css/styles.css',
-  './assets/js/admin.js',
+  './assets/js/connexion.js',
   './assets/js/app.js',
   './assets/js/content.js',
   './assets/js/contenu.js',

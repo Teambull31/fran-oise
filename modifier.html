@@ -563,10 +563,9 @@
 
         <div id="publication-directe"></div>
 
-        <div id="photos-a-envoyer"></div>
-
         <details id="methode-longue">
           <summary>Publier à la main (si la publication directe ne marche pas)</summary>
+        <div id="photos-a-envoyer"></div>
         <ol class="etapes">
           <li>
             <button type="button" id="copier" class="b-rose b-grand">
@@ -597,52 +596,23 @@
       </div>
     </dialog>
 
-    <dialog id="fenetre-code">
-      <div class="fenetre">
-        <h2>Publier en un clic</h2>
+    <dialog id="fenetre-connexion" aria-labelledby="titre-connexion">
+      <form class="fenetre" id="formulaire-connexion">
+        <h2 id="titre-connexion">Votre mot de passe</h2>
         <p>
-          À régler <strong>une seule fois</strong>. Ensuite, le bouton « Publier maintenant »
-          enverra tout — textes et photos — sans passer par aucune autre page.
+          C’est le même que pour les commandes. Il est redemandé une fois par semaine, et vos
+          modifications en cours sont gardées.
         </p>
 
-        <p>
-          Il faut un « code d’accès » que GitHub fournit. C’est une longue suite de lettres et de
-          chiffres, à créer une fois puis à coller ici.
+        <label for="champ-connexion">Mot de passe</label>
+        <input type="password" id="champ-connexion" autocomplete="current-password" />
+        <p id="etat-connexion" role="alert" style="color: var(--rouge); font-weight: 700; min-height: 1.4em"></p>
+
+        <p class="rangee">
+          <button type="submit" id="valider-connexion" class="b-vert b-grand">Se connecter</button>
+          <button type="button" id="fermer-connexion" class="b-clair">Plus tard</button>
         </p>
-
-        <ol class="etapes">
-          <li>
-            <a class="b-rose" style="text-decoration: none; display: inline-block"
-               href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">
-              Ouvrir la page de création du code
-            </a>
-          </li>
-          <li>Donner un nom, par exemple <strong>Modifier mon site</strong>.</li>
-          <li>
-            À « Repository access », choisir <strong>Only select repositories</strong> puis
-            <strong>Teambull31/fran-oise</strong>.
-          </li>
-          <li>
-            À « Permissions » → « Repository permissions » → <strong>Contents</strong>, choisir
-            <strong>Read and write</strong>.
-          </li>
-          <li>Cliquer sur <strong>Generate token</strong>, puis copier le code affiché.</li>
-        </ol>
-
-        <label for="champ-code">Coller le code ici</label>
-        <span class="aide">
-          Ce code permet de modifier le site : gardez-le pour vous. Il reste sur cet ordinateur et
-          n’est envoyé qu’à GitHub.
-        </span>
-        <input type="text" id="champ-code" autocomplete="off" spellcheck="false" />
-
-        <p class="rangee" style="margin-top: 1.2rem">
-          <button type="button" id="verifier-code" class="b-vert b-grand">Vérifier et garder</button>
-          <button type="button" id="oublier-code" class="b-rouge">Oublier ce code</button>
-          <button type="button" id="fermer-code" class="b-clair">Fermer</button>
-        </p>
-        <p id="etat-code" style="font-weight: 700"></p>
-      </div>
+      </form>
     </dialog>
 
     <dialog id="fenetre-installer">
@@ -700,7 +670,7 @@
     </script>
 
     <script src="assets/js/contenu-format.js"></script>
-    <script src="assets/js/admin.js"></script>
+    <script src="assets/js/connexion.js"></script>
     <script>
       (function () {
         'use strict';
@@ -710,74 +680,99 @@
         /* ---------------------------------------------------------
            Accès réservé
 
-           Cette page permet de tout changer sur le site : elle ne
-           s'ouvre qu'avec le code d'accès de Françoise. Sans lui,
-           rien d'autre ne se charge.
+           Le mot de passe est vérifié par le serveur, qui est aussi
+           le seul à pouvoir publier. Sans connexion, rien d'autre ne
+           se charge ici.
            --------------------------------------------------------- */
 
-        if (!window.AdminGate || !window.AdminGate.estAdmin()) {
+        /** Remplace le formulaire par une carte contenant un seul message. */
+        function carteSeule(titre) {
           document.getElementById('chargement').remove();
+          document.querySelector('.barre').hidden = true;
 
-          var verrou = document.createElement('section');
-          verrou.className = 'carte';
-          verrou.style.marginTop = '1rem';
+          var section = document.createElement('section');
+          section.className = 'carte';
+          section.style.marginTop = '1rem';
 
-          var titreVerrou = document.createElement('p');
-          titreVerrou.style.cssText = 'font-weight:700;font-size:1.15rem;margin-top:0';
-          titreVerrou.textContent = 'Cette page est réservée à Françoise.';
-          verrou.appendChild(titreVerrou);
+          var phrase = document.createElement('p');
+          phrase.style.cssText = 'font-weight:700;font-size:1.15rem;margin-top:0';
+          phrase.textContent = titre;
+          section.appendChild(phrase);
+
+          document.querySelector('main').appendChild(section);
+          return section;
+        }
+
+        function demanderMotDePasse() {
+          var verrou = carteSeule('Cette page est réservée à Françoise.');
+          var formulaireVerrou = document.createElement('form');
 
           var etiquetteVerrou = document.createElement('label');
           etiquetteVerrou.setAttribute('for', 'champ-acces');
-          etiquetteVerrou.textContent = 'Code d’accès';
-          verrou.appendChild(etiquetteVerrou);
+          etiquetteVerrou.textContent = 'Mot de passe';
+          formulaireVerrou.appendChild(etiquetteVerrou);
+
+          var aideVerrou = document.createElement('span');
+          aideVerrou.className = 'aide';
+          aideVerrou.textContent = 'Le même que pour les commandes.';
+          formulaireVerrou.appendChild(aideVerrou);
 
           var champAcces = document.createElement('input');
           champAcces.type = 'password';
           champAcces.id = 'champ-acces';
-          champAcces.autocomplete = 'off';
-          verrou.appendChild(champAcces);
+          champAcces.autocomplete = 'current-password';
+          formulaireVerrou.appendChild(champAcces);
 
           var messageVerrou = document.createElement('p');
+          messageVerrou.setAttribute('role', 'alert');
           messageVerrou.style.cssText = 'color:var(--rouge);font-weight:700;min-height:1.4em';
-          verrou.appendChild(messageVerrou);
+          formulaireVerrou.appendChild(messageVerrou);
 
           var rangeeVerrou = document.createElement('p');
           rangeeVerrou.className = 'rangee';
           var boutonVerrou = document.createElement('button');
-          boutonVerrou.type = 'button';
+          boutonVerrou.type = 'submit';
           boutonVerrou.className = 'b-vert b-grand';
-          boutonVerrou.textContent = 'Déverrouiller';
+          boutonVerrou.textContent = 'Se connecter';
           rangeeVerrou.appendChild(boutonVerrou);
-          verrou.appendChild(rangeeVerrou);
+          formulaireVerrou.appendChild(rangeeVerrou);
 
-          var essayer = function () {
-            messageVerrou.textContent = 'Vérification…';
-            window.AdminGate.verifierCode(champAcces.value)
-              .then(function (correct) {
-                if (correct) {
-                  window.location.reload();
-                  return;
-                }
-                messageVerrou.textContent = 'Ce code n’est pas reconnu.';
-                champAcces.select();
+          formulaireVerrou.addEventListener('submit', function (evenement) {
+            evenement.preventDefault();
+            messageVerrou.textContent = '';
+            boutonVerrou.disabled = true;
+            window.AdminGate.connecter(champAcces.value)
+              .then(function () {
+                window.location.reload();
               })
-              .catch(function () {
-                // Ne devrait pas arriver, mais sans ce filet, un souci
-                // technique laisserait la page bloquée sur « Vérification… »
-                // sans aucune explication.
-                messageVerrou.textContent =
-                  'La vérification a échoué. Rechargez la page et réessayez.';
+              .catch(function (erreur) {
+                boutonVerrou.disabled = false;
+                messageVerrou.textContent = erreur.message;
+                champAcces.select();
               });
-          };
-
-          boutonVerrou.addEventListener('click', essayer);
-          champAcces.addEventListener('keydown', function (evenement) {
-            if (evenement.key === 'Enter') essayer();
           });
 
-          document.querySelector('main').appendChild(verrou);
+          verrou.appendChild(formulaireVerrou);
           champAcces.focus();
+        }
+
+        if (window.AdminGate.estUneCopie()) {
+          var copie = carteSeule('Cette adresse est une copie du site : on ne peut pas le modifier d’ici.');
+          var versOfficiel = document.createElement('a');
+          versOfficiel.className = 'b-vert b-grand';
+          versOfficiel.href = 'https://couture-fil.fr/modifier';
+          versOfficiel.textContent = 'Ouvrir la bonne page';
+          copie.appendChild(versOfficiel);
+          return;
+        }
+
+        if (!window.AdminGate.estAdmin()) {
+          // Déjà connectée depuis l'espace « Commandes » ? Inutile de
+          // redemander le mot de passe, c'est la même session.
+          window.AdminGate.etatSession().then(function (session) {
+            if (session.etat === 'ouverte') window.location.reload();
+            else demanderMotDePasse();
+          });
           return;
         }
 
@@ -789,36 +784,16 @@
           lien.textContent = 'Se déconnecter';
           lien.addEventListener('click', function (evenement) {
             evenement.preventDefault();
-
-            // Se déconnecter sans effacer le code GitHub laisserait la vraie
-            // clé sur l'appareil : le code d'accès de cette page n'est qu'une
-            // gêne cosmétique, alors que ce code-là permet de modifier tout le
-            // site. Sur un ordinateur prêté ou partagé, une déconnexion qui
-            // laisse la clé derrière elle ne protège rien.
-            // Même clé que CLE_CODE, défini plus bas dans cette page.
-            var codeGitHub = '';
-            try {
-              codeGitHub = localStorage.getItem('couture-fil:code') || '';
-            } catch (erreur) {
-              /* stockage indisponible : rien à effacer */
-            }
-
-            if (codeGitHub) {
-              var accepte = window.confirm(
-                'Se déconnecter efface aussi le code GitHub gardé sur cet appareil.\n\n' +
-                  'Il faudra le ressaisir à la prochaine modification du site. ' +
-                  'Le bouton « Annuler » permet de rester connectée.'
-              );
-              if (!accepte) return;
-              try {
-                localStorage.removeItem('couture-fil:code');
-              } catch (erreur) {
-                /* sans importance */
-              }
-            }
-
-            window.AdminGate.seDeconnecter();
-            window.location.reload();
+            // Sans réseau, le serveur ne peut pas fermer la session : mieux
+            // vaut le dire que laisser croire, sur un ordinateur prêté, que
+            // la page est refermée.
+            window.AdminGate.seDeconnecter()
+              .then(function () {
+                window.location.reload();
+              })
+              .catch(function (erreur) {
+                window.alert('Vous êtes encore connectée. ' + erreur.message);
+              });
           });
           zone.appendChild(lien);
         })();
@@ -1761,82 +1736,23 @@
         /* ---------------------------------------------------------
            Publication directe
 
-           Avec un code d'accès GitHub enregistré une fois, la page
-           envoie elle-même le texte et les photos : plus de copier-
-           coller, plus de dépôt de fichiers à la main.
+           La page envoie les textes et les photos au serveur du site
+           (api/publier.js), qui les met en ligne. Aucune clé n'est
+           gardée ici : la connexion suffit.
            --------------------------------------------------------- */
 
-        var CLE_CODE = 'couture-fil:code';
-        var DEPOT = 'Teambull31/fran-oise';
-        var BRANCHE = 'main';
+        // Devient faux si le serveur indique que la publication directe
+        // n'est pas encore réglée : seule la méthode à la main reste.
+        var publicationReglee = true;
 
-        function code() {
-          try {
-            return localStorage.getItem(CLE_CODE) || '';
-          } catch (erreur) {
-            return '';
-          }
-        }
-
-        function entetes() {
-          return {
-            Authorization: 'Bearer ' + code(),
-            Accept: 'application/vnd.github+json',
-            'X-GitHub-Api-Version': '2022-11-28'
-          };
-        }
-
-        /** Encodage base64 d'un texte accentué (btoa ne suffit pas). */
-        function enBase64(texte) {
-          var octets = new TextEncoder().encode(texte);
-          var binaire = '';
-          octets.forEach(function (octet) {
-            binaire += String.fromCharCode(octet);
+        /** Échoue avec une phrase affichable ; `deconnectee` si la session est finie. */
+        function envoyer(corps) {
+          return window.AdminGate.appeler('/api/publier', corps).then(function (reponse) {
+            if (reponse.statut === 200) return reponse.donnees;
+            var erreur = new Error(reponse.donnees.erreur || 'L’envoi n’a pas fonctionné. Réessayez.');
+            erreur.deconnectee = reponse.statut === 401;
+            throw erreur;
           });
-          return btoa(binaire);
-        }
-
-        function adresseFichier(chemin) {
-          return 'https://api.github.com/repos/' + DEPOT + '/contents/' + chemin;
-        }
-
-        /** Récupère l'empreinte du fichier existant (nécessaire pour le remplacer). */
-        function empreinte(chemin) {
-          return fetch(adresseFichier(chemin) + '?ref=' + BRANCHE, { headers: entetes() })
-            .then(function (reponse) {
-              if (reponse.status === 404) return null;
-              if (!reponse.ok) throw reponse;
-              return reponse.json();
-            })
-            .then(function (donnees) {
-              return donnees ? donnees.sha : null;
-            });
-        }
-
-        function envoyer(chemin, contenuBase64, message) {
-          return empreinte(chemin).then(function (sha) {
-            var corps = { message: message, content: contenuBase64, branch: BRANCHE };
-            if (sha) corps.sha = sha;
-            return fetch(adresseFichier(chemin), {
-              method: 'PUT',
-              headers: entetes(),
-              body: JSON.stringify(corps)
-            }).then(function (reponse) {
-              if (!reponse.ok) throw reponse;
-              return reponse.json();
-            });
-          });
-        }
-
-        /** Message compréhensible à partir d'une réponse GitHub. */
-        function expliquer(erreur) {
-          var statut = erreur && erreur.status;
-          if (statut === 401) return 'Le code d’accès n’est pas reconnu. Il faut le refaire.';
-          if (statut === 403 || statut === 404)
-            return 'Ce code n’a pas le droit de modifier le site. Vérifiez « Contents : Read and write ».';
-          if (statut === 409)
-            return 'Le site a changé entre-temps. Rechargez la page et recommencez.';
-          return 'L’envoi n’a pas fonctionné. Vérifiez la connexion internet et réessayez.';
         }
 
         /**
@@ -1894,90 +1810,94 @@
           var zone = document.getElementById('publication-directe');
           var methodeLongue = document.getElementById('methode-longue');
           zone.textContent = '';
+          methodeLongue.open = !publicationReglee;
 
-          if (!code()) {
-            methodeLongue.open = true;
-            var invite = document.createElement('p');
-            invite.appendChild(
-              bouton('⚡ Publier en un clic (à régler une fois)', 'b-clair', function () {
-                ouvrirFenetre(fenetreCode);
-              })
-            );
-            zone.appendChild(invite);
+          if (!publicationReglee) {
+            var avis = document.createElement('p');
+            avis.className = 'message attention';
+            avis.textContent =
+              'La publication en un clic n’est pas encore réglée sur le site. En attendant, suivez les étapes ci-dessous.';
+            zone.appendChild(avis);
             return;
           }
 
-          methodeLongue.open = false;
-
-          var publier = bouton('🚀 Publier maintenant', 'b-vert b-grand', function () {
-            publier.disabled = true;
-            var journal = document.getElementById('journal-publication');
-            var photos = photosUtilisees();
-            var etapes = photos.map(function (nom) {
-              return function () {
-                journal.textContent = 'Envoi de la photo ' + nom + '…';
-                return envoyer(
-                  'assets/img/' + nom,
-                  photosEnAttente[nom].split(',')[1],
-                  'Ajoute la photo ' + nom
-                );
-              };
-            });
-
-            etapes.push(function () {
-              journal.textContent = 'Envoi des textes…';
-              return envoyer(
-                'contenu.txt',
-                enBase64(Format.ecrire(blocs)),
-                'Met à jour le contenu du site'
-              );
-            });
-
-            etapes
-              .reduce(function (chaine, etape) {
-                return chaine.then(etape);
-              }, Promise.resolve())
-              .then(function () {
-                photos.forEach(function (nom) {
-                  delete photosEnAttente[nom];
-                });
-                garderPhotos();
-                try {
-                  localStorage.removeItem(BROUILLON);
-                } catch (erreur) {
-                  /* sans importance */
-                }
-                journal.textContent = '';
-                dessinerPhotos();
-                surveillerMiseEnLigne(journal, Format.ecrire(blocs));
-              })
-              .catch(function (erreur) {
-                publier.disabled = false;
-                journal.innerHTML = '<span style="color:var(--rouge)">' + expliquer(erreur) + '</span>';
-              });
-          });
-
+          var publier = bouton('🚀 Publier maintenant', 'b-vert b-grand', publierMaintenant);
+          publier.id = 'publier';
           var rangee = document.createElement('p');
           rangee.className = 'rangee';
           rangee.appendChild(publier);
-          rangee.appendChild(
-            bouton('Changer le code d’accès', 'b-clair', function () {
-              ouvrirFenetre(fenetreCode);
-            })
-          );
           zone.appendChild(rangee);
 
           var journal = document.createElement('p');
           journal.id = 'journal-publication';
+          journal.setAttribute('role', 'status');
           journal.style.fontWeight = '700';
           zone.appendChild(journal);
         }
 
-        /* ----- fenêtre du code d'accès ----- */
+        /**
+         * Les photos d'abord, une par une ; puis les textes, avec la liste
+         * des photos déposées : c'est ce dernier envoi qui publie le tout.
+         */
+        function publierMaintenant() {
+          var publier = document.getElementById('publier');
+          var journal = document.getElementById('journal-publication');
+          var noms = photosUtilisees();
+          var texte = Format.ecrire(blocs);
+          var deposees = [];
 
-        var fenetreCode = document.getElementById('fenetre-code');
-        var champCode = document.getElementById('champ-code');
-        var etatCode = document.getElementById('etat-code');
+          publier.disabled = true;
+
+          noms
+            .reduce(function (chaine, nom) {
+              return chaine
+                .then(function () {
+                  journal.textContent = 'Envoi de la photo ' + nom + '…';
+                  return envoyer({
+                    photo: { nom: nom, donnees: photosEnAttente[nom].split(',')[1] }
+                  });
+                })
+                .then(function (reponse) {
+                  deposees.push({ nom: nom, empreinte: reponse.empreinte });
+                });
+            }, Promise.resolve())
+            .then(function () {
+              journal.textContent = 'Envoi des textes…';
+              return envoyer({ contenu: texte, photos: deposees });
+            })
+            .then(function () {
+              noms.forEach(function (nom) {
+                delete photosEnAttente[nom];
+              });
+              garderPhotos();
+              try {
+                localStorage.removeItem(BROUILLON);
+              } catch (erreur) {
+                /* sans importance */
+              }
+              journal.textContent = '';
+              dessinerPhotos();
+              surveillerMiseEnLigne(journal, texte);
+            })
+            .catch(function (erreur) {
+              publier.disabled = false;
+              if (erreur.deconnectee) {
+                journal.textContent = '';
+                ouvrirConnexion(publierMaintenant);
+                return;
+              }
+              journal.innerHTML = '<span style="color:var(--rouge)"></span>';
+              journal.firstChild.textContent = erreur.message;
+            });
+        }
+
+        /* ----- fenêtre du mot de passe ----- */
+
+        var fenetreConnexion = document.getElementById('fenetre-connexion');
+        var champConnexion = document.getElementById('champ-connexion');
+        var etatConnexion = document.getElementById('etat-connexion');
+        var validerConnexion = document.getElementById('valider-connexion');
+        var suiteConnexion = null;
 
         function ouvrirFenetre(cible) {
           if (cible.showModal) cible.showModal();
@@ -1989,46 +1909,51 @@
           else cible.removeAttribute('open');
         }
 
-        document.getElementById('fermer-code').addEventListener('click', function () {
-          fermerFenetre(fenetreCode);
-        });
+        /** `suite` est reprise une fois connectée : une publication, par exemple. */
+        function ouvrirConnexion(suite) {
+          suiteConnexion = suite || null;
+          champConnexion.value = '';
+          etatConnexion.textContent = '';
+          if (!fenetreConnexion.open) ouvrirFenetre(fenetreConnexion);
+          champConnexion.focus();
+        }
 
-        document.getElementById('oublier-code').addEventListener('click', function () {
-          try {
-            localStorage.removeItem(CLE_CODE);
-          } catch (erreur) {
-            /* sans importance */
-          }
-          champCode.value = '';
-          etatCode.textContent = 'Code oublié.';
-          dessinerPublication();
-        });
-
-        document.getElementById('verifier-code').addEventListener('click', function () {
-          var saisi = champCode.value.trim();
-          if (!saisi) {
-            etatCode.textContent = 'Collez d’abord le code.';
-            return;
-          }
-          etatCode.textContent = 'Vérification…';
-          try {
-            localStorage.setItem(CLE_CODE, saisi);
-          } catch (erreur) {
-            /* le code restera valable le temps de l'onglet */
-          }
-          empreinte('contenu.txt')
+        document.getElementById('formulaire-connexion').addEventListener('submit', function (evenement) {
+          evenement.preventDefault();
+          etatConnexion.textContent = '';
+          validerConnexion.disabled = true;
+          window.AdminGate.connecter(champConnexion.value)
             .then(function () {
-              etatCode.innerHTML = '<span style="color:var(--vert)">✓ Le code fonctionne.</span>';
-              champCode.value = '';
-              dessinerPublication();
-              setTimeout(function () {
-                fermerFenetre(fenetreCode);
-              }, 900);
+              fermerFenetre(fenetreConnexion);
+              verifierSession();
+              if (suiteConnexion) suiteConnexion();
             })
             .catch(function (erreur) {
-              etatCode.innerHTML = '<span style="color:var(--rouge)">' + expliquer(erreur) + '</span>';
+              etatConnexion.textContent = erreur.message;
+              champConnexion.select();
+            })
+            .then(function () {
+              validerConnexion.disabled = false;
             });
         });
+
+        document.getElementById('fermer-connexion').addEventListener('click', function () {
+          fermerFenetre(fenetreConnexion);
+        });
+
+        /**
+         * La page s'ouvre sans attendre le serveur (elle marche aussi hors
+         * ligne). Si la session est finie, on le découvre ici plutôt qu'au
+         * moment de publier.
+         */
+        function verifierSession() {
+          window.AdminGate.etatSession().then(function (session) {
+            publicationReglee = session.prete;
+            if (session.etat === 'fermee') ouvrirConnexion();
+          });
+        }
+
+        verifierSession();
 
         document.getElementById('enregistrer').addEventListener('click', function () {
           zoneTexte.value = Format.ecrire(blocs);

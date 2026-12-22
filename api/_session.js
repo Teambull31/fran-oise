@@ -1,14 +1,13 @@
 /* =========================================================
-   Couture & Fil — session de l'espace « Commandes »
+   Couture & Fil — session de l'espace de Françoise
 
-   Une vraie vérification côté serveur, contrairement au code
-   d'accès de modifier.html (assets/js/admin.js) qui n'est qu'une
-   gêne cosmétique côté navigateur — ici le mot de passe
+   Protège deux choses : la liste des commandes (api/commandes.js)
+   et la publication du site (api/publier.js). Le mot de passe
    (COMMANDES_MOT_DE_PASSE, réglé dans Vercel, jamais dans ce
    dépôt) est comparé sur le serveur et ne quitte jamais celui-ci
    sous aucune forme lisible. Une seule variable à régler : la
    clé qui signe le cookie de session est dérivée du mot de passe
-   lui-même.
+   lui-même. Le changer ferme donc aussi toutes les sessions.
 
    Préfixé par « _ » : Vercel ne le publie pas comme route de
    l'API.
@@ -73,6 +72,10 @@ function lireCookie(req, nom) {
 }
 
 function sessionValide(req) {
+  // Sans mot de passe réglé, la clé de signature serait devinable (elle
+  // en est dérivée) : n'importe qui pourrait fabriquer un cookie valable.
+  if (!process.env.COMMANDES_MOT_DE_PASSE) return false;
+
   var jeton = lireCookie(req, NOM_COOKIE);
   if (!jeton) return false;
 

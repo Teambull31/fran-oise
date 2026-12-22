@@ -16,7 +16,7 @@ module.exports = async function (req, res) {
   }
 
   if (!process.env.COMMANDES_MOT_DE_PASSE) {
-    res.status(500).json({ erreur: 'L’espace « Commandes » n’est pas encore configuré.' });
+    res.status(500).json({ erreur: 'Le mot de passe n’est pas encore réglé sur le serveur.' });
     return;
   }
 
