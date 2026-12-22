@@ -243,6 +243,17 @@ module.exports = async function (req, res) {
   var branche = brancheCible();
   var prete = Boolean(process.env.GITHUB_JETON && branche);
 
+  if (!prete) {
+    // La page dit seulement « pas encore réglé » ; la raison exacte est
+    // dans les journaux Vercel, pour la personne qui règle le site.
+    console.error(
+      'Publication non réglée :',
+      process.env.GITHUB_JETON
+        ? 'branche inconnue, vérifier l’accès aux variables système de Vercel'
+        : 'GITHUB_JETON manquant'
+    );
+  }
+
   if (req.method === 'GET') {
     res.status(200).json({ prete: prete });
     return;

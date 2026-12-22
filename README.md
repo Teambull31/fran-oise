@@ -142,6 +142,10 @@ dans Vercel — jamais dans un navigateur :
    ce jeton, cochée « Sensitive », pour **Production** (et **Preview** pour essayer une branche).
 3. Redéployer.
 
+Si la page dit encore que la publication n'est pas réglée, la raison exacte est dans les journaux
+Vercel. Le plus souvent, la case « Enable access to System Environment Variables » (même écran que
+le jeton) est décochée : la fonction ne sait alors pas sur quelle branche écrire.
+
 Ce jeton a une date d'expiration, choisie à sa création. Ce jour-là, la page prévient Françoise que
 la clé du site ne fonctionne plus : en créer un autre et remplacer la valeur dans Vercel suffit.
 
